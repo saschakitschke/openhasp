@@ -2690,6 +2690,52 @@ static inline void webStartConfigPortal()
     LOG_TRACE(TAG_HTTP, "Wifi access point");
 }
 
+#if HASP_USE_WIFI > 0
+#include "sys/svc/hasp_wifi_scan.h"
+
+// GET /api/hasp-studio/status - no secrets (no passwords, tokens or MQTT data)
+static void webHandleHaspStudioStatus()
+{
+    if(!http_is_authenticated(F("hasp-studio/status"))) return;
+
+    DynamicJsonDocument doc(512);
+    JsonObject root = doc.to<JsonObject>();
+    root["ok"]       = true;
+    root["hostname"] = haspDevice.get_hostname();
+
+    if(WiFi.status() == WL_CONNECTED) {
+        root["ip"]   = WiFi.localIP().toString();
+        root["ssid"] = WiFi.SSID();
+        root["rssi"] = WiFi.RSSI();
+    } else {
+        root["ip"]   = "0.0.0.0";
+        root["ssid"] = "";
+        root["rssi"] = 0;
+    }
+
+    String response;
+    serializeJson(doc, response);
+    webServer.send(200, "application/json", response);
+    LOG_TRACE(TAG_HTTP, F("HASP Studio status sent to client"));
+}
+
+// GET /api/hasp-studio/wifi/scan[?force=1] - returns cached or scanning state, never passwords
+static void webHandleHaspStudioWifiScan()
+{
+    if(!http_is_authenticated(F("hasp-studio/wifi/scan"))) return;
+
+    wifiRequestScan(webServer.hasArg("force"));
+
+    DynamicJsonDocument doc(3072);
+    wifiGetScanResultsJson(doc);
+
+    String response;
+    serializeJson(doc, response);
+    webServer.send(200, "application/json", response);
+    LOG_TRACE(TAG_HTTP, F("WiFi scan results sent to client"));
+}
+#endif // HASP_USE_WIFI
+
 void httpSetup()
 {
     Preferences preferences;
@@ -2706,6 +2752,10 @@ void httpSetup()
 
     // Shared pages between STA and AP
     webServer.on("/about", http_handle_about);
+#if HASP_USE_WIFI > 0
+    webServer.on("/api/hasp-studio/status", HTTP_GET, webHandleHaspStudioStatus);
+    webServer.on("/api/hasp-studio/wifi/scan", HTTP_GET, webHandleHaspStudioWifiScan);
+#endif
     // webServer.on("/vars.css", webSendCssVars);
     // webServer.on("/js", webSendJavascript);
     webServer.on(UriBraces("/api/config/{}/"), webHandleApiConfig);

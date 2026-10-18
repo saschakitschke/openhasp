@@ -32,20 +32,18 @@ void wifiStartAsyncScan();
 void wifiProcessScanResults();
 
 /**
- * @brief Get scan results as JSON
+ * @brief Request a scan: processes finished scans and starts a new one if the
+ *        cache is older than 30 s or empty (or if force is true). Never starts
+ *        a second scan while one is running.
+ * @param force start a new scan regardless of the cache age
+ */
+void wifiRequestScan(bool force);
+
+/**
+ * @brief Get scan results as JSON (SSID, RSSI, channel, security; never passwords)
  * @param doc JSON document to populate
  */
 void wifiGetScanResultsJson(JsonDocument& doc);
-
-/**
- * @brief HTTP handler for GET /api/hasp-studio/wifi/scan
- */
-void webHandleHaspStudioWifiScan(AsyncWebServerRequest* request);
-
-/**
- * @brief HTTP handler for GET /api/hasp-studio/status
- */
-void webHandleHaspStudioStatus(AsyncWebServerRequest* request);
 
 #ifdef __cplusplus
 }
