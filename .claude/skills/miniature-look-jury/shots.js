@@ -13,10 +13,10 @@ const {chromium}=require('playwright');const path=require('path');const fs=requi
     await p.evaluate(()=>{ZT.windOff=true;document.getElementById('zgFullBtn').click();document.getElementById('zgView').classList.add('quiet')});await p.waitForTimeout(800);
     for(const s of shots){await p.evaluate(s=>{const u=ZT.units[0].body.position,q=ZT.path,n=q.length;let bi=0,bd=1e9;for(let i=0;i<n;i+=4){const d=(q[i][0]-u.x)**2+(q[i][1]-u.z)**2;if(d<bd){bd=d;bi=i}}
         const P=q[bi],tx=P[2],tz=P[3],nx=-tz,nz=tx;let c,t;
-        if(s.k==='oben'){c=[u.x,260,u.z+40];t=[u.x,0,u.z]}
+        if(s.k==='oben'){c=[u.x,u.y+260,u.z+40];t=[u.x,u.y,u.z]}
         else if(s.k==='tisch'){c=[-60,430,400];t=[0,0,0]}
-        else if(s.k==='preiser-quer'){c=[u.x+nx*9+tx*4,1.9,u.z+nz*9+tz*4];t=[u.x,1.9,u.z]}
-        else{c=[u.x+tx*22+nx*3.2,1.9,u.z+tz*22+nz*3.2];t=[u.x,1.9,u.z]} /* 19 mm über Schienenoberkante = Augenhöhe 1:87 */
+        else if(s.k==='preiser-quer'){c=[u.x+nx*9+tx*4,u.y+1.9,u.z+nz*9+tz*4];t=[u.x,u.y+1.9,u.z]}
+        else{const ah=(q[(bi+44)%n][5]||0);c=[u.x+tx*22+nx*3.2,Math.max(u.y,ah)+1.9,u.z+tz*22+nz*3.2];t=[u.x,u.y+1.9,u.z]} /* 19 mm über Schienenoberkante = Augenhöhe 1:87 */
         const f=()=>{ZT.cam.fov=s.fov;ZT.cam.updateProjectionMatrix()};f();ZT.cam.position.set(c[0],c[1],c[2]);ZT.ctl.target.set(t[0],t[1],t[2]);ZT.ctl.update();f();ZT.r.shadowMap.needsUpdate=true;ZT.r.render(ZT.scene,ZT.cam)},s);
       await p.waitForTimeout(700);await p.evaluate(s=>{ZT.cam.fov=s.fov;ZT.cam.updateProjectionMatrix();ZT.r.render(ZT.scene,ZT.cam)},s);
       await p.screenshot({path:path.join(out,name+'_'+s.k+'.png')})}
